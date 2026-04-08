@@ -52,6 +52,10 @@ class LoginResponse(BaseModel):
     """
     로그인 성공 시 돌려주는 데이터
 
-    Phase 1에서는 JWT 대신 user_id만 반환한다.
+    Phase 2+4: JWT 토큰을 반환한다.
+    클라이언트는 이후 요청에 Authorization: Bearer {access_token} 헤더를 포함한다.
+    nickname은 프론트엔드에서 사용자 표시에 사용된다.
     """
-    user_id: int
+    access_token: str
+    token_type: str = "bearer"
+    nickname: str

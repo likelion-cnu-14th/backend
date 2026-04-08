@@ -1,14 +1,18 @@
 """
 Reservations Router — 예약 API
 
-Phase 1: JWT 인증 없이 user_id를 쿼리 파라미터로 전달
-         (Session 2에서 JWT 토큰 기반 인증으로 변경 예정)
+예약 현황 조회는 누구나 가능.
+예약 생성/취소/내 예약 조회는 JWT 인증 필요.
+
+Phase 2+4: user_id 쿼리 파라미터 → Depends(get_current_user)로 변경
 """
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.user import User
 from app.schemas.reservation import ReservationCreate, ReservationResponse
 from app.services import reservation_service
 
@@ -31,31 +35,33 @@ def get_room_reservations(
 
 @router.get("/my", response_model=list[ReservationResponse])
 def get_my_reservations(
-    user_id: int,  # 쿼리 파라미터로 유저 id 전달 (Session 2에서 JWT 인증으로 변경 예정)
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
     내 예약 목록
 
-    GET /reservations/my?user_id=1
+    GET /reservations/my
+    Authorization: Bearer {token}
     """
-    return reservation_service.get_my_reservations(db, user_id)
+    return reservation_service.get_my_reservations(db, current_user.id)
 
 
 @router.post("/", response_model=ReservationResponse)
 def create_reservation(
     request: ReservationCreate,
-    user_id: int,  # 쿼리 파라미터로 유저 id 전달 (Session 2에서 JWT 인증으로 변경 예정)
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
     예약 생성
 
-    POST /reservations?user_id=1
-    요청: {"room_id": 1, "start_time": "2026-04-02T10:00:00", "end_time": "2026-04-02T12:00:00"}
+    POST /reservations
+    Authorization: Bearer {token}
+    요청: {"room_id": 1, "start_time": "...", "end_time": "..."}
     """
     try:
-        return reservation_service.create_reservation(db, user_id, request)
+        return reservation_service.create_reservation(db, current_user.id, request)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -63,16 +69,17 @@ def create_reservation(
 @router.delete("/{reservation_id}")
 def cancel_reservation(
     reservation_id: int,
-    user_id: int,  # 쿼리 파라미터로 유저 id 전달 (Session 2에서 JWT 인증으로 변경 예정)
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
     예약 취소
 
-    DELETE /reservations/5?user_id=1
+    DELETE /reservations/5
+    Authorization: Bearer {token}
     """
     try:
-        reservation_service.cancel_reservation(db, user_id, reservation_id)
+        reservation_service.cancel_reservation(db, current_user.id, reservation_id)
         return {"message": "예약이 취소되었습니다"}
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))

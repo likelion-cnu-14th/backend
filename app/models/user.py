@@ -43,6 +43,11 @@ class User(Base):
 
     nickname = Column(String(50), nullable=False)
 
+    # role: 역할 (user / admin) — Phase 2에서 추가
+    # DEFAULT 'user': 일반 회원가입 시 자동으로 'user' 부여
+    # admin은 DB에서 직접 UPDATE로 부여한다
+    role = Column(String(20), nullable=False, default="user")
+
     # DateTime(timezone=True): 시간대 정보 포함 (TIMESTAMPTZ)
     # server_default=func.now(): DB에서 INSERT할 때 자동으로 현재 시각 입력
     # → 코드에서 created_at을 안 넣어도 DB가 알아서 채워준다
